@@ -5,7 +5,7 @@ import { colors } from '../constants/theme';
 
 export default function Splash() {
   useEffect(() => {
-    const timer = setTimeout(() => router.replace('/home'), 2000);
+    const timer = setTimeout(() => router.replace('/login'), 2000);
     return () => clearTimeout(timer);
   }, []);
 

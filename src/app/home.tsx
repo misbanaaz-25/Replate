@@ -1,22 +1,24 @@
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { colors, spacing, radius } from '../constants/theme';
 
+const roles = ['Donor', 'NGO', 'Volunteer', 'Admin'];
+
 export default function Home() {
   return (
     <View style={styles.screen}>
-      <Text style={styles.title}>RePlate</Text>
-      <Text style={styles.sub}>Save Food, Feed People</Text>
-      <Pressable style={styles.button}>
-        <Text style={styles.buttonText}>Get Started</Text>
-      </Pressable>
+      <Text style={styles.title}>Choose your role</Text>
+      {roles.map((role) => (
+        <Pressable key={role} style={styles.card} onPress={() => console.log(role)}>
+          <Text style={styles.label}>{role}</Text>
+        </Pressable>
+      ))}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, justifyContent: 'center', padding: spacing.lg, backgroundColor: colors.background },
-  title: { fontSize: 40, fontWeight: '800', color: colors.primary, textAlign: 'center' },
-  sub: { fontSize: 16, color: colors.muted, textAlign: 'center', marginBottom: spacing.lg },
-  button: { backgroundColor: colors.primary, padding: spacing.md, borderRadius: radius.md },
-  buttonText: { color: colors.card, textAlign: 'center', fontWeight: '700' },
+  screen: { flex: 1, justifyContent: 'center', padding: spacing.lg, gap: spacing.md, backgroundColor: colors.background },
+  title: { fontSize: 24, fontWeight: '700', color: colors.text },
+  card: { padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.card, borderWidth: 1, borderColor: colors.primaryLight },
+  label: { fontSize: 18, fontWeight: '600', color: colors.primary },
 });

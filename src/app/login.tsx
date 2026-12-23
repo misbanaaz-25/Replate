@@ -47,8 +47,9 @@ export default function Login() {
 
           <Pressable style={({ pressed }) => [styles.button, pressed && styles.pressed]} onPress={onLogin}>
             <Text style={styles.buttonText}>Log in</Text>
-            <Text style={styles.link} onPress={() => router.push('/signup')}>New here? Sign up</Text>
           </Pressable>
+          <Text style={styles.link} onPress={() => router.push('/signup')}>New here? Sign up</Text>
+
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

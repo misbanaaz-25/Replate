@@ -44,3 +44,4 @@ example
 
 venv/
 __pycache__/
+.env

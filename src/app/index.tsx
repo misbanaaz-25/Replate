@@ -2,12 +2,16 @@ import { useEffect } from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { router } from 'expo-router';
 import { colors } from '../constants/theme';
+import { getToken } from '../constants/session';
 
 export default function Splash() {
-  useEffect(() => {
-    const timer = setTimeout(() => router.replace('/login'), 2000);
-    return () => clearTimeout(timer);
-  }, []);
+   useEffect(() => {
+     const timer = setTimeout(async () => {
+       const token = await getToken().catch(() => null);
+       router.replace(token ? '/home' : '/login');
+     }, 2000);
+     return () => clearTimeout(timer);
+   }, []);
 
   return (
     <View style={styles.screen}>

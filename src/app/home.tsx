@@ -1,5 +1,7 @@
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { colors, spacing, radius } from '../constants/theme';
+import { router } from 'expo-router';
+import { clearToken } from '../constants/session';
 
 const roles = ['Donor', 'NGO', 'Volunteer', 'Admin'];
 
@@ -12,6 +14,10 @@ export default function Home() {
           <Text style={styles.label}>{role}</Text>
         </Pressable>
       ))}
+  <Text style={{ textAlign: 'center', color: colors.primary, fontWeight: '600' }}
+          onPress={async () => { await clearToken(); router.replace('/login'); }}>
+          Logout
+  </Text>
     </View>
   );
 }

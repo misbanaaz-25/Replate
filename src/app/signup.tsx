@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Text, TextInput, Pressable, View, StyleSheet, ScrollView } from 'react-native';
 import { router } from 'expo-router';
 import { colors, spacing, radius } from '../constants/theme';
+import { API_URL } from '../constants/api';
 
 const roles = ['Donor', 'NGO', 'Volunteer'];
 
@@ -12,12 +13,23 @@ export default function Signup() {
 
   const set = (key: keyof typeof form) => (value: string) => setForm({ ...form, [key]: value });
 
-  const onSignup = () => {
-    if (!form.name.trim()) return setError('Enter your name');
-    if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) return setError('Enter a valid email');
-    if (form.password.length < 6) return setError('Password must be at least 6 characters');
-    setError('');
-    router.replace('/home');
+  const onSignup = async () => {
+      if (!form.name.trim()) return setError('Enter your name');
+      if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) return setError('Enter a valid email');
+      if (form.password.length < 6) return setError('Password must be at least 6 characters');
+      setError('');
+      try {
+        const res = await fetch(`${API_URL}/auth/signup`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...form, name: form.name.trim(), email: form.email.trim(), role }),
+        });
+        const data = await res.json();
+        if (!res.ok) return setError(typeof data.detail === 'string' ? data.detail : 'Check your details');
+        router.replace('/home');
+      } catch {
+        setError('Cannot reach server');
+      }
   };
 
   return (

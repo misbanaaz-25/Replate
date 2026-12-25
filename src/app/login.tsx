@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { View, Text, TextInput, Pressable, StyleSheet, KeyboardAvoidingView, ScrollView, Platform } from 'react-native';
 import { router } from 'expo-router';
 import { colors, spacing, radius } from '../constants/theme';
+import { API_URL } from '../constants/api';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -9,12 +10,23 @@ export default function Login() {
   const [show, setShow] = useState(false);
   const [error, setError] = useState('');
 
-  const onLogin = () => {
-    if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError('Enter a valid email');
-    if (password.length < 6) return setError('Password must be at least 6 characters');
-    setError('');
-    router.replace('/home');
-  };
+    const onLogin = async () => {
+      if (!/^\S+@\S+\.\S+$/.test(email.trim())) return setError('Enter a valid email');
+      if (password.length < 6) return setError('Password must be at least 6 characters');
+      setError('');
+      try {
+        const res = await fetch(`${API_URL}/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: email.trim(), password }),
+        });
+        const data = await res.json();
+        if (!res.ok) return setError(typeof data.detail === 'string' ? data.detail : 'Check your details');
+        router.replace('/home');
+      } catch {
+        setError('Cannot reach server');
+      }
+    };
 
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>

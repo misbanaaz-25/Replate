@@ -10,12 +10,12 @@ export default function Home() {
     <View style={styles.screen}>
       <Text style={styles.title}>Choose your role</Text>
       {roles.map((role) => (
-        <Pressable key={role} style={styles.card} onPress={() => role === 'Donor' && router.push('/donor')}>
+        <Pressable key={role} style={styles.card} onPress={() => { if (role === 'Donor') router.push('/donor'); if (role === 'NGO') router.push('/ngo'); }}>
           <Text style={styles.label}>{role}</Text>
         </Pressable>
       ))}
   <Text style={{ textAlign: 'center', color: colors.primary, fontWeight: '600' }}
-          onPress={async () => { await clearToken(); router.replace('/login'); }}>
+          onPress={async () => { await clearToken(); router.replace('/login'); }}>>
           Logout
   </Text>
     </View>

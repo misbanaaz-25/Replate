@@ -11,3 +11,18 @@ class User(Base):
     password_hash = Column(String(255), nullable=False)
     role = Column(String(20), nullable=False, default="Donor")
     created_at = Column(DateTime, server_default=func.now())
+
+
+
+
+class Donation(Base):
+    __tablename__ = "donations"
+
+    id = Column(Integer, primary_key=True)
+    donor_id = Column(Integer, nullable=False, index=True)
+    food_name = Column(String(150), nullable=False)
+    quantity = Column(String(50), nullable=False)
+    pickup_address = Column(String(255), nullable=False)
+    status = Column(String(20), nullable=False, default="available")
+    created_at = Column(DateTime, server_default=func.now())
+

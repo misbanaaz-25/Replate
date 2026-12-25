@@ -10,7 +10,7 @@ export default function Home() {
     <View style={styles.screen}>
       <Text style={styles.title}>Choose your role</Text>
       {roles.map((role) => (
-        <Pressable key={role} style={styles.card} onPress={() => console.log(role)}>
+        <Pressable key={role} style={styles.card} onPress={() => role === 'Donor' && router.push('/donor')}>
           <Text style={styles.label}>{role}</Text>
         </Pressable>
       ))}

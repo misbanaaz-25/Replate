@@ -56,3 +56,12 @@ def accept_donation(donation_id: int, user=Depends(current_user), db: Session = 
     if not updated:
         raise HTTPException(409, "Donation is not available")
     return {"id": donation_id, "status": "accepted"}
+
+
+
+
+@router.get("/stats")
+def stats(user=Depends(current_user), db: Session = Depends(get_db)):
+    accepted = db.query(Donation).filter(Donation.status == "accepted")
+    mine = accepted.filter(Donation.donor_id == int(user["sub"])).count()
+    return {"mine": mine, "total": accepted.count()}

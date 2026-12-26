@@ -11,6 +11,8 @@ from typing import Literal
 from database import get_db
 from models import User
 
+from donations import current_user
+
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 
@@ -54,4 +56,19 @@ def login(data: LoginData, db: Session = Depends(get_db)):
     password = data.password.encode()
     if not user or len(password) > 72 or not bcrypt.checkpw(password, user.password_hash.encode()):
         raise HTTPException(401, "Wrong email or password")
+    return token_response(user)
+
+
+
+class RoleData(BaseModel):
+    role: Literal["Donor", "NGO", "Volunteer"]
+
+
+@router.post("/role")
+def change_role(data: RoleData, payload=Depends(current_user), db: Session = Depends(get_db)):
+    user = db.get(User, int(payload["sub"]))
+    if not user:
+        raise HTTPException(401, "Please login again")
+    user.role = data.role
+    db.commit()
     return token_response(user)

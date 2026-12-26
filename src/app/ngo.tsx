@@ -30,6 +30,20 @@ export default function Ngo() {
 
   useEffect(() => { load(); }, []);
 
+    const accept = async (id: number) => {
+      try {
+        const res = await fetch(`${API_URL}/donations/${id}/accept`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${await getToken()}` },
+        });
+        const data = await res.json();
+        if (!res.ok) Alert.alert(data.detail);
+        load();
+      } catch {
+        Alert.alert('Cannot reach server');
+      }
+    };
+
   return (
     <FlatList
       style={styles.screen}
@@ -45,6 +59,9 @@ export default function Ngo() {
           <Text style={styles.food}>{item.food_name}</Text>
           <Text style={styles.muted}>{item.quantity}</Text>
           <Text style={styles.muted}>{item.pickup_address}</Text>
+          <Pressable onPress={() => accept(item.id)}>
+          <Text style={styles.food}>Accept</Text>
+          </Pressable>
         </View>
       )}
     />

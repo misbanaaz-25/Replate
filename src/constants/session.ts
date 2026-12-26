@@ -3,3 +3,6 @@ import * as SecureStore from 'expo-secure-store';
 export const saveToken = (token: string) => SecureStore.setItemAsync('token', token);
 export const getToken = () => SecureStore.getItemAsync('token');
 export const clearToken = () => SecureStore.deleteItemAsync('token');
+
+export const saveRole = (role: string) => SecureStore.setItemAsync('role', role);
+export const getRole = () => SecureStore.getItemAsync('role');

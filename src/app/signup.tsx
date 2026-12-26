@@ -3,6 +3,7 @@ import { Text, TextInput, Pressable, View, StyleSheet, ScrollView } from 'react-
 import { router } from 'expo-router';
 import { colors, spacing, radius } from '../constants/theme';
 import { API_URL } from '../constants/api';
+import { saveToken, saveRole } from '../constants/session';
 
 const roles = ['Donor', 'NGO', 'Volunteer'];
 
@@ -27,6 +28,8 @@ export default function Signup() {
         const data = await res.json();
         if (!res.ok) return setError(typeof data.detail === 'string' ? data.detail : 'Check your details');
         router.replace('/home');
+        await saveToken(data.token);
+        await saveRole(data.role);
       } catch {
         setError('Cannot reach server');
       }

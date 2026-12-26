@@ -3,7 +3,7 @@ import { View, Text, TextInput, Pressable, StyleSheet, KeyboardAvoidingView, Scr
 import { router } from 'expo-router';
 import { colors, spacing, radius } from '../constants/theme';
 import { API_URL } from '../constants/api';
-import { saveToken } from '../constants/session';
+import { saveToken, saveRole } from '../constants/session';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -24,6 +24,7 @@ export default function Login() {
         const data = await res.json();
         if (!res.ok) return setError(typeof data.detail === 'string' ? data.detail : 'Check your details');
         await saveToken(data.token);
+        await saveRole(data.role);
         router.replace('/home');
       } catch {
         setError('Cannot reach server');

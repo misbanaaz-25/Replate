@@ -1,13 +1,15 @@
 import os
+from datetime import date
 
 import jwt
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
+from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
 from database import get_db
-from models import Donation
+from models import Donation, User
 
 router = APIRouter(prefix="/donations", tags=["donations"])
 bearer = HTTPBearer()
@@ -20,17 +22,48 @@ def current_user(creds: HTTPAuthorizationCredentials = Depends(bearer)):
         raise HTTPException(401, "Please login again")
 
 
+class CityData(BaseModel):
+    city: str = Field(min_length=2, max_length=80)
+
+
 class DonationData(BaseModel):
     food_name: str = Field(min_length=1, max_length=150)
     quantity: str = Field(min_length=1, max_length=50)
     pickup_address: str = Field(min_length=1, max_length=255)
+    city: str | None = Field(default=None, max_length=80)
+    pickup_date: date | None = None
+    ngo_id: int | None = None
+    latitude: float | None = Field(default=None, ge=-90, le=90)
+    longitude: float | None = Field(default=None, ge=-180, le=180)
+
+
+def clean(city: str | None):
+    return city.strip().title() if city else None
+
+
+@router.post("/city")
+def set_city(data: CityData, user=Depends(current_user), db: Session = Depends(get_db)):
+    me = db.get(User, int(user["sub"]))
+    me.city = clean(data.city)
+    db.commit()
+    return {"city": me.city}
+
+
+@router.get("/ngos")
+def list_ngos(city: str, user=Depends(current_user), db: Session = Depends(get_db)):
+    ngos = db.query(User).filter(User.role == "NGO", User.city == clean(city)).all()
+    return [{"id": n.id, "name": n.name} for n in ngos]
 
 
 @router.post("")
 def create_donation(data: DonationData, user=Depends(current_user), db: Session = Depends(get_db)):
     if user["role"] != "Donor":
         raise HTTPException(403, "Only donors can donate")
-    donation = Donation(donor_id=int(user["sub"]), **data.model_dump())
+    if data.pickup_date and data.pickup_date < date.today():
+        raise HTTPException(400, "Pickup date cannot be in the past")
+    values = data.model_dump()
+    values["city"] = clean(data.city)
+    donation = Donation(donor_id=int(user["sub"]), **values)
     db.add(donation)
     db.commit()
     db.refresh(donation)
@@ -39,10 +72,17 @@ def create_donation(data: DonationData, user=Depends(current_user), db: Session 
 
 @router.get("")
 def list_donations(user=Depends(current_user), db: Session = Depends(get_db)):
-    return db.query(Donation).filter(Donation.status == "available").order_by(Donation.id.desc()).all()
-
-
-
+    me = db.get(User, int(user["sub"]))
+    rows = db.query(Donation).filter(
+        Donation.status == "available",
+        or_(Donation.ngo_id.is_(None), Donation.ngo_id == me.id),
+    ).order_by(Donation.id.desc()).all()
+    result = [
+        {**{c.name: getattr(d, c.name) for c in Donation.__table__.columns},
+         "same_city": bool(me.city) and d.city == me.city}
+        for d in rows
+    ]
+    return sorted(result, key=lambda d: not d["same_city"])
 
 
 @router.post("/{donation_id}/accept")
@@ -50,14 +90,14 @@ def accept_donation(donation_id: int, user=Depends(current_user), db: Session = 
     if user["role"] != "NGO":
         raise HTTPException(403, "Only NGOs can accept")
     updated = db.query(Donation).filter(
-        Donation.id == donation_id, Donation.status == "available"
-    ).update({"status": "accepted"})
+        Donation.id == donation_id,
+        Donation.status == "available",
+        or_(Donation.ngo_id.is_(None), Donation.ngo_id == int(user["sub"])),
+    ).update({"status": "accepted"}, synchronize_session=False)
     db.commit()
     if not updated:
         raise HTTPException(409, "Donation is not available")
     return {"id": donation_id, "status": "accepted"}
-
-
 
 
 @router.get("/stats")
@@ -65,3 +105,23 @@ def stats(user=Depends(current_user), db: Session = Depends(get_db)):
     accepted = db.query(Donation).filter(Donation.status == "accepted")
     mine = accepted.filter(Donation.donor_id == int(user["sub"])).count()
     return {"mine": mine, "total": accepted.count()}
+
+
+
+class LocationData(BaseModel):
+    latitude: float = Field(ge=-90, le=90)
+    longitude: float = Field(ge=-180, le=180)
+
+
+@router.post("/location")
+def set_location(data: LocationData, user=Depends(current_user), db: Session = Depends(get_db)):
+    me = db.get(User, int(user["sub"]))
+    me.latitude, me.longitude = data.latitude, data.longitude
+    db.commit()
+    return data
+
+
+@router.get("/location")
+def get_location(user=Depends(current_user), db: Session = Depends(get_db)):
+    me = db.get(User, int(user["sub"]))
+    return {"latitude": me.latitude, "longitude": me.longitude}

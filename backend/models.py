@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, DateTime, func
+from sqlalchemy import Column, Integer, String, Date, DateTime, Double, func
 from database import Base
 
 
@@ -10,9 +10,10 @@ class User(Base):
     email = Column(String(255), unique=True, nullable=False, index=True)
     password_hash = Column(String(255), nullable=False)
     role = Column(String(20), nullable=False, default="Donor")
+    city = Column(String(80))
+    latitude = Column(Double)
+    longitude = Column(Double)
     created_at = Column(DateTime, server_default=func.now())
-
-
 
 
 class Donation(Base):
@@ -23,6 +24,10 @@ class Donation(Base):
     food_name = Column(String(150), nullable=False)
     quantity = Column(String(50), nullable=False)
     pickup_address = Column(String(255), nullable=False)
+    city = Column(String(80))
+    pickup_date = Column(Date)
+    ngo_id = Column(Integer)
+    latitude = Column(Double)
+    longitude = Column(Double)
     status = Column(String(20), nullable=False, default="available")
     created_at = Column(DateTime, server_default=func.now())
-

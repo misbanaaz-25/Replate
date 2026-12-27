@@ -41,5 +41,6 @@ class Payment(Base):
     user_id = Column(Integer, nullable=False, index=True)
     amount = Column(Integer, nullable=False)
     method = Column(String(20), nullable=False)
+    order_id = Column(String(40), unique=True)
     status = Column(String(20), nullable=False, default="success")
     created_at = Column(DateTime, server_default=func.now())

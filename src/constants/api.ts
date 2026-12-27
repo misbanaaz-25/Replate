@@ -1,1 +1,4 @@
-export const API_URL = 'http://192.168.1.11:8000';
+import Constants from 'expo-constants';
+
+const host = Constants.expoConfig?.hostUri?.split(':')[0];
+export const API_URL = `http://${host}:8000`;

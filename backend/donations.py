@@ -93,7 +93,7 @@ def accept_donation(donation_id: int, user=Depends(current_user), db: Session = 
         Donation.id == donation_id,
         Donation.status == "available",
         or_(Donation.ngo_id.is_(None), Donation.ngo_id == int(user["sub"])),
-    ).update({"status": "accepted"}, synchronize_session=False)
+     ).update({"status": "accepted", "ngo_id": int(user["sub"])}, synchronize_session=False)
     db.commit()
     if not updated:
         raise HTTPException(409, "Donation is not available")
@@ -102,7 +102,7 @@ def accept_donation(donation_id: int, user=Depends(current_user), db: Session = 
 
 @router.get("/stats")
 def stats(user=Depends(current_user), db: Session = Depends(get_db)):
-    accepted = db.query(Donation).filter(Donation.status == "accepted")
+    accepted = db.query(Donation).filter(Donation.status.in_(["accepted", "delivered"]))
     mine = accepted.filter(Donation.donor_id == int(user["sub"])).count()
     return {"mine": mine, "total": accepted.count()}
 
@@ -125,3 +125,30 @@ def set_location(data: LocationData, user=Depends(current_user), db: Session = D
 def get_location(user=Depends(current_user), db: Session = Depends(get_db)):
     me = db.get(User, int(user["sub"]))
     return {"latitude": me.latitude, "longitude": me.longitude}
+
+
+
+@router.get("/pickups")
+def pickups(user=Depends(current_user), db: Session = Depends(get_db)):
+    if user["role"] != "Volunteer":
+        raise HTTPException(403, "Only volunteers can see pickups")
+    rows = db.query(Donation, User).join(User, User.id == Donation.ngo_id).filter(Donation.status == "accepted").all()
+    return [
+        {"id": d.id, "food_name": d.food_name, "quantity": d.quantity, "pickup_address": d.pickup_address,
+         "latitude": d.latitude, "longitude": d.longitude, "ngo_name": n.name,
+         "drop_latitude": n.latitude, "drop_longitude": n.longitude}
+        for d, n in rows
+    ]
+
+
+@router.post("/{donation_id}/delivered")
+def delivered(donation_id: int, user=Depends(current_user), db: Session = Depends(get_db)):
+    if user["role"] != "Volunteer":
+        raise HTTPException(403, "Only volunteers can deliver")
+    updated = db.query(Donation).filter(
+        Donation.id == donation_id, Donation.status == "accepted"
+    ).update({"status": "delivered"})
+    db.commit()
+    if not updated:
+        raise HTTPException(409, "Delivery is not pending")
+    return {"id": donation_id, "status": "delivered"}

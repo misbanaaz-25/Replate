@@ -7,7 +7,7 @@ import { clearToken, getRole, getToken, saveRole, saveToken } from '../constants
 const info = {
   Donor: { food: '🍛', color: '#E4572E', line: 'Aaj kisi ki thali\naap bharoge.', action: 'Tap the plate to donate', path: '/donor' },
   NGO: { food: '🥘', color: '#1F6F50', line: 'Khana tayyar hai,\nbas haath badhao.', action: 'Tap the plate to see food', path: '/ngo' },
-  Volunteer: { food: '🛵', color: '#5B3A8E', line: 'Raasta aapka,\nmuskaan unki.', action: 'Deliveries coming soon', path: null },
+  Volunteer: { food: '🛵', color: '#5B3A8E', line: 'Raasta aapka,\nmuskaan unki.', action: 'Tap the plate to deliver', path: '/volunteer' },
 } as const;
 
 type Role = keyof typeof info;

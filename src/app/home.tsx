@@ -67,6 +67,9 @@ export default function Home() {
         </Animated.View>
       </Pressable>
       <Text style={styles.action}>{current.action}</Text>
+      <Text style={[styles.action, { textDecorationLine: 'underline' }]} onPress={() => router.push('/pay')}>
+       💚 Delivery mein saath do
+       </Text>
 
       <View style={styles.row}>
         {roles.map((r, i) => (

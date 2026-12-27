@@ -152,3 +152,10 @@ def delivered(donation_id: int, user=Depends(current_user), db: Session = Depend
     if not updated:
         raise HTTPException(409, "Delivery is not pending")
     return {"id": donation_id, "status": "delivered"}
+
+
+
+
+@router.get("/mine")
+def my_donations(user=Depends(current_user), db: Session = Depends(get_db)):
+    return db.query(Donation).filter(Donation.donor_id == int(user["sub"])).order_by(Donation.id.desc()).all()

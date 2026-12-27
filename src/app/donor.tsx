@@ -5,6 +5,7 @@ import MapPicker, { Point } from '../components/MapPicker';
 import { API_URL } from '../constants/api';
 import { getToken } from '../constants/session';
 import { colors, spacing, radius } from '../constants/theme';
+import { router } from 'expo-router';
 
 const empty = { food_name: '', quantity: '', pickup_address: '', city: '' };
 const fields = [
@@ -77,6 +78,9 @@ export default function Donor() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       <Text style={styles.title}>Donate food</Text>
+      <Text style={{ color: colors.primary, fontWeight: '700' }} onPress={() => router.push('/mine')}>
+       📋 Meri donations dekho →
+      </Text>
       {fields.map(([key, label]) => (
         <TextInput key={key} style={styles.input} placeholder={label} placeholderTextColor={colors.muted}
           value={form[key]} onChangeText={(v) => setForm((f) => ({ ...f, [key]: v }))} />

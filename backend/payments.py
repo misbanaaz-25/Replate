@@ -71,6 +71,23 @@ def total(user=Depends(current_user), db: Session = Depends(get_db)):
 
 
 
+from typing import Literal
+
+
+class DemoData(BaseModel):
+    amount: int = Field(ge=10, le=5000)
+    method: Literal["UPI", "Card"]
+
+
+@router.post("/demo")
+def demo_pay(data: DemoData, user=Depends(current_user), db: Session = Depends(get_db)):
+    payment = Payment(user_id=int(user["sub"]), amount=data.amount, method=data.method)
+    db.add(payment)
+    db.commit()
+    db.refresh(payment)
+    return {"id": payment.id, "amount": payment.amount, "method": payment.method}
+
+
 from urllib.parse import parse_qs
 
 from fastapi import Request

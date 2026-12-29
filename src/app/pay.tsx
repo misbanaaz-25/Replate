@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { View, Text, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, Pressable, StyleSheet, ActivityIndicator, TextInput } from 'react-native';
 import { router } from 'expo-router';
 import { API_URL } from '../constants/api';
 import { getToken } from '../constants/session';
@@ -12,11 +12,23 @@ type Receipt = { id: number; amount: number; method: string };
 export default function Pay() {
   const [amount, setAmount] = useState(50);
   const [method, setMethod] = useState<(typeof methods)[number]>('UPI');
+  const [account, setAccount] = useState('');
+  const [pin, setPin] = useState('');
+  const [askPin, setAskPin] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [receipt, setReceipt] = useState<Receipt | null>(null);
 
+  const next = () => {
+    const ok = method === 'UPI' ? /^[\w.-]+@[a-z]+$/i.test(account) : /^\d{16}$/.test(account);
+    if (!ok) return setError(method === 'UPI' ? 'Enter a UPI ID like demo@replate' : 'Enter any 16 digits');
+    setError('');
+    setPin('');
+    setAskPin(true);
+  };
+
   const pay = async () => {
+    if (pin.length !== 4) return setError('Enter any 4 digits');
     setBusy(true);
     setError('');
     try {
@@ -57,6 +69,21 @@ export default function Pay() {
     );
   }
 
+  if (askPin) {
+    return (
+      <View style={styles.screen}>
+        <Text style={styles.title}>{method === 'UPI' ? 'Demo UPI PIN' : 'Demo OTP'}</Text>
+        <Text style={styles.muted}>Type any 4 digits, never your real one</Text>
+        <TextInput style={styles.input} value={pin} onChangeText={setPin} keyboardType="number-pad" maxLength={4} secureTextEntry autoFocus />
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+        <Pressable style={styles.button} onPress={pay}>
+          <Text style={styles.white}>Confirm ₹{amount}</Text>
+        </Pressable>
+        <Text style={styles.link} onPress={() => { setAskPin(false); setError(''); }}>Back</Text>
+      </View>
+    );
+  }
+
   const chip = (key: string, label: string, active: boolean, onPress: () => void) => (
     <Pressable key={key} style={[styles.chip, active && styles.active]} onPress={onPress}>
       <Text style={[styles.link, active && styles.white]}>{label}</Text>
@@ -68,16 +95,26 @@ export default function Pay() {
       <Text style={styles.title}>Delivery mein saath do 💚</Text>
       <Text style={styles.muted}>Demo checkout: asli paise nahi katenge</Text>
       <View style={styles.row}>{amounts.map((a) => chip(String(a), `₹${a}`, a === amount, () => setAmount(a)))}</View>
-      <View style={styles.row}>{methods.map((m) => chip(m, m, m === method, () => setMethod(m)))}</View>
+      <View style={styles.row}>{methods.map((m) => chip(m, m, m === method, () => { setMethod(m); setAccount(''); setError(''); }))}</View>
 
       <View style={styles.card}>
         <Text style={styles.white}>{method === 'UPI' ? 'Demo UPI ID' : 'Demo Card'}</Text>
-        <Text style={styles.number}>{method === 'UPI' ? 'demo@replate' : '•••• •••• •••• 0000'}</Text>
+        <Text style={styles.number}>{account || (method === 'UPI' ? 'demo@replate' : '0000000000000000')}</Text>
         <Text style={styles.white}>RePlate Test</Text>
       </View>
 
+      <TextInput
+        style={styles.input}
+        value={account}
+        onChangeText={setAccount}
+        placeholder={method === 'UPI' ? 'demo@replate' : '16 dummy digits'}
+        keyboardType={method === 'UPI' ? 'email-address' : 'number-pad'}
+        autoCapitalize="none"
+        maxLength={method === 'UPI' ? 40 : 16}
+      />
+
       {error ? <Text style={styles.error}>{error}</Text> : null}
-      <Pressable style={styles.button} onPress={pay}>
+      <Pressable style={styles.button} onPress={next}>
         <Text style={styles.white}>Pay ₹{amount}</Text>
       </Pressable>
     </View>
@@ -98,5 +135,6 @@ const styles = StyleSheet.create({
   card: { backgroundColor: '#1F4D2B', borderRadius: radius.lg, padding: spacing.lg, gap: spacing.md, elevation: 6 },
   number: { color: '#FFFFFF', fontSize: 22, letterSpacing: 2 },
   button: { height: 52, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary },
+  input: { borderWidth: 1, borderColor: colors.primary, borderRadius: radius.md, padding: spacing.md, color: colors.text, backgroundColor: colors.card },
   error: { color: '#C62828' },
 });

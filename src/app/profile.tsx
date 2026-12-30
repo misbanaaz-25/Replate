@@ -9,7 +9,7 @@ import { getToken, clearToken } from '../constants/session';
 import { colors, spacing, radius } from '../constants/theme';
 
 type Post = { id: number; image: string; caption: string };
-type Data = { name: string; role: string; city: string | null; about: string; posts: Post[]; photo: string | null };
+type Data = { name: string; role: string; city: string | null; about: string; posts: Post[]; photo: string | null; accepted: number; donated: number };
 
 const call = async (path: string, method = 'GET', body?: FormData | string) => {
   const headers: Record<string, string> = { Authorization: `Bearer ${await getToken()}` };
@@ -128,6 +128,12 @@ export default function Profile() {
               <Text style={styles.count}>{data.posts.length}</Text>
               <Text style={styles.muted}>Posts</Text>
             </View>
+            {data.role !== 'Volunteer' && (
+              <View style={styles.stat}>
+                <Text style={styles.count}>{data.role === 'NGO' ? data.accepted : data.donated}</Text>
+                <Text style={styles.muted}>{data.role === 'NGO' ? 'Accepted' : 'Donated'}</Text>
+              </View>
+            )}
           </View>
 
           <View style={styles.block}>

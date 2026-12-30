@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from database import Base, get_db
 from donations import current_user
-from models import User
+from models import Donation, User
 
 router = APIRouter(prefix="/profile", tags=["profile"])
 UPLOADS = Path(__file__).parent / "uploads"
@@ -59,6 +59,10 @@ def my_profile(user=Depends(current_user), db: Session = Depends(get_db)):
         "role": user["role"],
         "city": me.city,
         "about": about.about if about else "",
+        "donated": db.query(Donation).filter(Donation.donor_id == uid).count(),
+        "accepted": db.query(Donation).filter(
+            Donation.ngo_id == uid, Donation.status.in_(["accepted", "delivered"])
+        ).count(),
         "posts": [{"id": p.id, "image": f"/uploads/{p.image}", "caption": p.caption} for p in posts],
     }
 

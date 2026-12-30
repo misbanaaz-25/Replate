@@ -1,5 +1,6 @@
 import os
 from datetime import date
+from typing import Literal
 
 import jwt
 from fastapi import APIRouter, Depends, HTTPException
@@ -29,6 +30,7 @@ class CityData(BaseModel):
 class DonationData(BaseModel):
     food_name: str = Field(min_length=1, max_length=150)
     quantity: str = Field(min_length=1, max_length=50)
+    diet: Literal["Veg", "Non-veg"]
     pickup_address: str = Field(min_length=1, max_length=255)
     city: str | None = Field(default=None, max_length=80)
     pickup_date: date | None = None

@@ -23,6 +23,7 @@ class Donation(Base):
     donor_id = Column(Integer, nullable=False, index=True)
     food_name = Column(String(150), nullable=False)
     quantity = Column(String(50), nullable=False)
+    diet = Column(String(10))
     pickup_address = Column(String(255), nullable=False)
     city = Column(String(80))
     pickup_date = Column(Date)

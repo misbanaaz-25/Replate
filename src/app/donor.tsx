@@ -25,6 +25,7 @@ const dateAfter = (n: number) => {
 export default function Donor() {
   const [form, setForm] = useState(empty);
   const [day, setDay] = useState(0);
+  const [diet, setDiet] = useState<'Veg' | 'Non-veg' | null>(null);
   const [point, setPoint] = useState<Point | null>(null);
   const [ngos, setNgos] = useState<{ id: number; name: string }[]>([]);
   const [ngoId, setNgoId] = useState<number | null>(null);
@@ -51,17 +52,19 @@ export default function Donor() {
 
   const onDonate = async () => {
     if (Object.values(form).some((v) => !v.trim())) return setMessage('Fill all fields');
+    if (!diet) return setMessage('Veg ya Non-veg chuno');
     if (!point) return setMessage('Map par pickup location dabao');
     try {
       const res = await fetch(`${API_URL}/donations`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${await getToken()}` },
-        body: JSON.stringify({ ...form, ...point, pickup_date: dateAfter(day), ngo_id: ngoId }),
+        body: JSON.stringify({ ...form, ...point, diet, pickup_date: dateAfter(day), ngo_id: ngoId }),
       });
       const data = await res.json();
       if (!res.ok) return setMessage(typeof data.detail === 'string' ? data.detail : 'Check your details');
       setForm(empty);
       setDay(0);
+      setDiet(null);
       setPoint(null);
       setMessage('Donation added ✅');
     } catch {
@@ -85,6 +88,12 @@ export default function Donor() {
         <TextInput key={key} style={styles.input} placeholder={label} placeholderTextColor={colors.muted}
           value={form[key]} onChangeText={(v) => setForm((f) => ({ ...f, [key]: v }))} />
       ))}
+
+      <Text style={styles.label}>Khana kaisa hai?</Text>
+      <View style={styles.row}>
+        {chip('veg', '🟢 Veg', diet === 'Veg', () => setDiet('Veg'))}
+        {chip('nonveg', '🔴 Non-veg', diet === 'Non-veg', () => setDiet('Non-veg'))}
+      </View>
 
       <MapPicker value={point} onChange={setPoint} />
 

@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
+from sqlalchemy import inspect, text
 
 import models
 from auth import router as auth_router
@@ -9,6 +10,11 @@ from profile import UPLOADS, router as profile_router
 from payments import router as payments_router
 
 models.Base.metadata.create_all(bind=engine)
+
+# create_all does not add new columns to an existing table
+if "diet" not in [c["name"] for c in inspect(engine).get_columns("donations")]:
+    with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE donations ADD COLUMN diet VARCHAR(10)"))
 
 app = FastAPI(title="RePlate API")
 app.include_router(auth_router)

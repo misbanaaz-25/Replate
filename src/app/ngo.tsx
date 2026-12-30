@@ -9,7 +9,7 @@ import { colors, spacing, radius } from '../constants/theme';
 
 type Donation = {
   id: number; food_name: string; quantity: string; pickup_address: string;
-  city: string | null; pickup_date: string | null; same_city: boolean;
+  diet: 'Veg' | 'Non-veg' | null; city: string | null; pickup_date: string | null; same_city: boolean;
   latitude: number | null; longitude: number | null; km?: number;
 };
 type Filter = 'Sab' | 'Mera sheher' | 'Sabse paas';
@@ -167,6 +167,7 @@ export default function Ngo() {
         <View style={[styles.card, item.same_city && styles.near]}>
           {item.same_city && <Text style={styles.badge}>📌 Aapke sheher mein</Text>}
           <Text style={styles.food}>{item.food_name}</Text>
+          {item.diet && <Text style={styles.muted}>{item.diet === 'Veg' ? '🟢 Veg' : '🔴 Non-veg'}</Text>}
           <Text style={styles.muted}>{item.quantity} · {item.city ?? 'City not given'}</Text>
           <Text style={styles.muted}>{item.pickup_address}</Text>
           {item.pickup_date && <Text style={styles.muted}>Pickup: {item.pickup_date}</Text>}

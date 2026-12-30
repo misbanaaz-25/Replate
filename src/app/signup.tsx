@@ -29,7 +29,7 @@ export default function Signup() {
         if (!res.ok) return setError(typeof data.detail === 'string' ? data.detail : 'Check your details');
         router.replace('/home');
         await saveToken(data.token);
-        await saveRole(data.role);
+        //await saveRole(data.role);
       } catch {
         setError('Cannot reach server');
       }

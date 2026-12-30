@@ -54,7 +54,6 @@ export default function Home() {
     <ScrollView style={{ backgroundColor: current.color }} contentContainerStyle={styles.content}>
       <View style={styles.header}>
         <Text style={styles.brand}>RePlate</Text>
-        <Text style={styles.logout} onPress={async () => { await clearToken(); router.replace('/login'); }}>Logout</Text>
       </View>
       <Text style={styles.line}>{current.line}</Text>
 
@@ -89,7 +88,6 @@ const styles = StyleSheet.create({
   content: { flexGrow: 1, padding: 24, paddingTop: 60, alignItems: 'center' },
   header: { alignSelf: 'stretch', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   brand: { fontSize: 24, fontWeight: '900', color: '#FFF8E7', letterSpacing: 2 },
-  logout: { color: '#FFF8E7', opacity: 0.8 },
   line: { alignSelf: 'stretch', marginTop: 24, fontSize: 32, lineHeight: 40, fontWeight: '800', fontStyle: 'italic', color: '#FFF8E7' },
   steam: { fontSize: 34, marginTop: 30 },
   plate: { width: 250, height: 250, borderRadius: 125, backgroundColor: '#FFF8E7', alignItems: 'center', justifyContent: 'center', elevation: 16 },

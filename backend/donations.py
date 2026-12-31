@@ -6,14 +6,27 @@ import jwt
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field
-from sqlalchemy import or_
+from sqlalchemy import Column, DateTime, Integer, String, func, or_
 from sqlalchemy.orm import Session
 
-from database import get_db
+from database import Base, get_db
 from models import Donation, User
 
 router = APIRouter(prefix="/donations", tags=["donations"])
 bearer = HTTPBearer()
+
+
+class Notification(Base):
+    __tablename__ = "notifications"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, nullable=False, index=True)
+    text = Column(String(255), nullable=False)
+    created_at = Column(DateTime, server_default=func.now())
+
+
+def notify(db: Session, user_id: int, text: str):
+    db.add(Notification(user_id=user_id, text=text[:255]))
 
 
 def current_user(creds: HTTPAuthorizationCredentials = Depends(bearer)):
@@ -57,6 +70,18 @@ def list_ngos(city: str, user=Depends(current_user), db: Session = Depends(get_d
     return [{"id": n.id, "name": n.name} for n in ngos]
 
 
+@router.get("/notifications")
+def notifications(user=Depends(current_user), db: Session = Depends(get_db)):
+    rows = (
+        db.query(Notification)
+        .filter(Notification.user_id == int(user["sub"]))
+        .order_by(Notification.id.desc())
+        .limit(50)
+        .all()
+    )
+    return [{"id": n.id, "text": n.text} for n in rows]
+
+
 @router.post("")
 def create_donation(data: DonationData, user=Depends(current_user), db: Session = Depends(get_db)):
     if user["role"] != "Donor":
@@ -67,6 +92,8 @@ def create_donation(data: DonationData, user=Depends(current_user), db: Session 
     values["city"] = clean(data.city)
     donation = Donation(donor_id=int(user["sub"]), **values)
     db.add(donation)
+    if data.ngo_id:
+        notify(db, data.ngo_id, f"Naya donation aaya hai: {data.food_name}")
     db.commit()
     db.refresh(donation)
     return donation
@@ -95,10 +122,12 @@ def accept_donation(donation_id: int, user=Depends(current_user), db: Session = 
         Donation.id == donation_id,
         Donation.status == "available",
         or_(Donation.ngo_id.is_(None), Donation.ngo_id == int(user["sub"])),
-     ).update({"status": "accepted", "ngo_id": int(user["sub"])}, synchronize_session=False)
-    db.commit()
+    ).update({"status": "accepted", "ngo_id": int(user["sub"])}, synchronize_session=False)
     if not updated:
         raise HTTPException(409, "Donation is not available")
+    donation = db.get(Donation, donation_id)
+    notify(db, donation.donor_id, f"Aapka donation '{donation.food_name}' accept ho gaya")
+    db.commit()
     return {"id": donation_id, "status": "accepted"}
 
 
@@ -107,7 +136,6 @@ def stats(user=Depends(current_user), db: Session = Depends(get_db)):
     accepted = db.query(Donation).filter(Donation.status.in_(["accepted", "delivered"]))
     mine = accepted.filter(Donation.donor_id == int(user["sub"])).count()
     return {"mine": mine, "total": accepted.count()}
-
 
 
 class LocationData(BaseModel):
@@ -127,7 +155,6 @@ def set_location(data: LocationData, user=Depends(current_user), db: Session = D
 def get_location(user=Depends(current_user), db: Session = Depends(get_db)):
     me = db.get(User, int(user["sub"]))
     return {"latitude": me.latitude, "longitude": me.longitude}
-
 
 
 @router.get("/pickups")
@@ -150,12 +177,13 @@ def delivered(donation_id: int, user=Depends(current_user), db: Session = Depend
     updated = db.query(Donation).filter(
         Donation.id == donation_id, Donation.status == "accepted"
     ).update({"status": "delivered"})
-    db.commit()
     if not updated:
         raise HTTPException(409, "Delivery is not pending")
+    donation = db.get(Donation, donation_id)
+    for user_id in (donation.donor_id, donation.ngo_id):
+        notify(db, user_id, f"'{donation.food_name}' deliver ho gaya")
+    db.commit()
     return {"id": donation_id, "status": "delivered"}
-
-
 
 
 @router.get("/mine")

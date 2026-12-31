@@ -71,6 +71,7 @@ export default function Home() {
        </Text>
        <Text style={styles.action} onPress={() => router.push('/ngos')}>🔍 Search NGO</Text>
        <Text style={styles.action} onPress={() => router.push('/chat')}>💬 Messages</Text>
+       <Text style={styles.action} onPress={() => router.push('/notifications')}>🔔 Notifications</Text>
 
       <View style={styles.row}>
         {roles.map((r, i) => (

@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy import Column, DateTime, Integer, String, func, or_, and_
 from sqlalchemy.orm import Session
+from donations import notify
 
 from database import Base, get_db
 from donations import current_user
@@ -72,4 +73,5 @@ def send(other_id: int, data: MessageData, user=Depends(current_user), db: Sessi
     db.add(message)
     db.commit()
     db.refresh(message)
+    notify(db, other_id, "Naya message aaya hai")
     return to_dict(message, uid)

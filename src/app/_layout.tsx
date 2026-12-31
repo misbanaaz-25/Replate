@@ -2,7 +2,7 @@ import { Stack, router, usePathname } from 'expo-router';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { colors } from '../constants/theme';
 
-const hidden = ['/', '/login', '/signup', '/profile'];
+const hidden = ['/', '/login', '/signup', '/home', '/profile', '/chat', '/notifications', '/ngos', '/ngo-view'];
 
 export default function RootLayout() {
   const path = usePathname();

@@ -1,9 +1,10 @@
 import uuid
 from pathlib import Path
+from sqlalchemy import Column, DateTime, Integer, String, Text, func, or_
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field
-from sqlalchemy import Column, DateTime, Integer, String, Text, func
+
 from sqlalchemy.orm import Session
 
 from database import Base, get_db
@@ -21,6 +22,12 @@ class NgoAbout(Base):
 
     user_id = Column(Integer, primary_key=True, autoincrement=False)
     about = Column(Text, nullable=False)
+
+class NgoAddress(Base):
+    __tablename__ = "ngo_address"
+
+    user_id = Column(Integer, primary_key=True, autoincrement=False)
+    address = Column(String(255), nullable=False)
 
 
 class NgoPost(Base):
@@ -44,6 +51,7 @@ class ProfileData(BaseModel):
     name: str = Field(min_length=1, max_length=80)
     city: str = Field(default="", max_length=80)
     about: str = Field(default="", max_length=1000)
+    address: str | None = Field(default=None, max_length=255)
 
 
 @router.get("")
@@ -59,6 +67,7 @@ def my_profile(user=Depends(current_user), db: Session = Depends(get_db)):
         "role": user["role"],
         "city": me.city,
         "about": about.about if about else "",
+        "address": getattr(db.get(NgoAddress, uid), "address", ""),
         "donated": db.query(Donation).filter(Donation.donor_id == uid).count(),
         "accepted": db.query(Donation).filter(
             Donation.ngo_id == uid, Donation.status.in_(["accepted", "delivered"])
@@ -77,6 +86,8 @@ def save_profile(data: ProfileData, user=Depends(current_user), db: Session = De
     me.name = name
     me.city = data.city.strip() or None
     db.merge(NgoAbout(user_id=uid, about=data.about.strip()))
+    if data.address is not None:
+            db.merge(NgoAddress(user_id=uid, address=data.address.strip()))
     db.commit()
     return {"name": me.name}
 
@@ -133,3 +144,35 @@ def delete_post(post_id: int, user=Depends(current_user), db: Session = Depends(
     db.delete(post)
     db.commit()
     return {"id": post_id}
+
+
+@router.get("/ngos")
+def search_ngos(q: str = "", user=Depends(current_user), db: Session = Depends(get_db)):
+    me = db.get(User, int(user["sub"]))
+    query = (
+        db.query(User, NgoAddress.address, NgoAbout.about, UserPhoto.image)
+        .outerjoin(NgoAddress, NgoAddress.user_id == User.id)
+        .outerjoin(NgoAbout, NgoAbout.user_id == User.id)
+        .outerjoin(UserPhoto, UserPhoto.user_id == User.id)
+        .filter(func.lower(User.role) == "ngo")
+    )
+    term = q.strip()
+    if term:
+        query = query.filter(or_(*[
+            column.contains(term, autoescape=True)
+            for column in (User.name, User.city, NgoAddress.address)
+        ]))
+    rows = query.order_by(User.name).all()
+    my_city = (me.city or "").lower()
+    rows.sort(key=lambda row: (row[0].city or "").lower() != my_city)  # same city first
+    return [
+        {
+            "id": ngo.id,
+            "name": ngo.name,
+            "city": ngo.city,
+            "address": address or "",
+            "about": about or "",
+            "photo": f"/uploads/{image}" if image else None,
+        }
+        for ngo, address, about, image in rows
+    ]

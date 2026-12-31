@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import inspect, text
+from chat import router as chat_router
 
 import models
 from auth import router as auth_router
@@ -21,6 +22,7 @@ app.include_router(auth_router)
 app.include_router(donations_router)
 app.include_router(payments_router)
 app.include_router(profile_router)
+app.include_router(chat_router)
 app.mount("/uploads", StaticFiles(directory=UPLOADS), name="uploads")
 
 

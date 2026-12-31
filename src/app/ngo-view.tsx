@@ -43,6 +43,7 @@ export default function NgoView() {
           {!!ngo.address && <Text style={styles.muted}>📍 {ngo.address}</Text>}
           {!!ngo.about && <Text style={styles.text}>{ngo.about}</Text>}
           <Text style={styles.muted}>Accepted donations: {ngo.accepted}</Text>
+          <Text style={styles.name} onPress={() => router.push({ pathname: '/chat', params: { id, name: ngo.name } })}>💬 Message</Text>
           {ngo.posts.map((p) => (
             <View key={p.id} style={styles.post}>
               <Image source={`${API_URL}${p.image}`} style={styles.photo} contentFit="cover" />

@@ -70,6 +70,7 @@ export default function Home() {
        💚 Delivery mein saath do
        </Text>
        <Text style={styles.action} onPress={() => router.push('/ngos')}>🔍 Search NGO</Text>
+       <Text style={styles.action} onPress={() => router.push('/chat')}>💬 Messages</Text>
 
       <View style={styles.row}>
         {roles.map((r, i) => (

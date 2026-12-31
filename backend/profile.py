@@ -1,10 +1,9 @@
 import uuid
 from pathlib import Path
-from sqlalchemy import Column, DateTime, Integer, String, Text, func, or_
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field
-
+from sqlalchemy import Column, DateTime, Integer, String, Text, func, or_
 from sqlalchemy.orm import Session
 
 from database import Base, get_db
@@ -22,12 +21,6 @@ class NgoAbout(Base):
 
     user_id = Column(Integer, primary_key=True, autoincrement=False)
     about = Column(Text, nullable=False)
-
-class NgoAddress(Base):
-    __tablename__ = "ngo_address"
-
-    user_id = Column(Integer, primary_key=True, autoincrement=False)
-    address = Column(String(255), nullable=False)
 
 
 class NgoPost(Base):
@@ -47,6 +40,13 @@ class UserPhoto(Base):
     image = Column(String(60), nullable=False)
 
 
+class UserAddress(Base):
+    __tablename__ = "user_addresses"
+
+    user_id = Column(Integer, primary_key=True, autoincrement=False)
+    address = Column(String(255), nullable=False)
+
+
 class ProfileData(BaseModel):
     name: str = Field(min_length=1, max_length=80)
     city: str = Field(default="", max_length=80)
@@ -61,13 +61,14 @@ def my_profile(user=Depends(current_user), db: Session = Depends(get_db)):
     about = db.get(NgoAbout, uid)
     posts = db.query(NgoPost).filter(NgoPost.user_id == uid).order_by(NgoPost.id.desc()).all()
     photo = db.get(UserPhoto, uid)
+    address = db.get(UserAddress, uid)
     return {
+        "address": address.address if address else "",
         "photo": f"/uploads/{photo.image}" if photo else None,
         "name": me.name,
         "role": user["role"],
         "city": me.city,
         "about": about.about if about else "",
-        "address": getattr(db.get(NgoAddress, uid), "address", ""),
         "donated": db.query(Donation).filter(Donation.donor_id == uid).count(),
         "accepted": db.query(Donation).filter(
             Donation.ngo_id == uid, Donation.status.in_(["accepted", "delivered"])
@@ -87,7 +88,7 @@ def save_profile(data: ProfileData, user=Depends(current_user), db: Session = De
     me.city = data.city.strip() or None
     db.merge(NgoAbout(user_id=uid, about=data.about.strip()))
     if data.address is not None:
-            db.merge(NgoAddress(user_id=uid, address=data.address.strip()))
+        db.merge(UserAddress(user_id=uid, address=data.address.strip()))
     db.commit()
     return {"name": me.name}
 
@@ -148,31 +149,41 @@ def delete_post(post_id: int, user=Depends(current_user), db: Session = Depends(
 
 @router.get("/ngos")
 def search_ngos(q: str = "", user=Depends(current_user), db: Session = Depends(get_db)):
-    me = db.get(User, int(user["sub"]))
     query = (
-        db.query(User, NgoAddress.address, NgoAbout.about, UserPhoto.image)
-        .outerjoin(NgoAddress, NgoAddress.user_id == User.id)
-        .outerjoin(NgoAbout, NgoAbout.user_id == User.id)
-        .outerjoin(UserPhoto, UserPhoto.user_id == User.id)
+        db.query(User, UserAddress.address)
+        .outerjoin(UserAddress, UserAddress.user_id == User.id)
         .filter(func.lower(User.role) == "ngo")
     )
     term = q.strip()
     if term:
         query = query.filter(or_(*[
             column.contains(term, autoescape=True)
-            for column in (User.name, User.city, NgoAddress.address)
+            for column in (User.name, User.city, UserAddress.address)
         ]))
-    rows = query.order_by(User.name).all()
-    my_city = (me.city or "").lower()
-    rows.sort(key=lambda row: (row[0].city or "").lower() != my_city)  # same city first
+    rows = query.order_by(User.name).limit(50).all()
     return [
-        {
-            "id": ngo.id,
-            "name": ngo.name,
-            "city": ngo.city,
-            "address": address or "",
-            "about": about or "",
-            "photo": f"/uploads/{image}" if image else None,
-        }
-        for ngo, address, about, image in rows
+        {"id": n.id, "name": n.name, "city": n.city, "address": address or ""}
+        for n, address in rows
     ]
+
+
+@router.get("/ngos/{ngo_id}")
+def view_ngo(ngo_id: int, user=Depends(current_user), db: Session = Depends(get_db)):
+    ngo = db.get(User, ngo_id)
+    if not ngo or ngo.role.lower() != "ngo":
+        raise HTTPException(404, "NGO not found")
+    about = db.get(NgoAbout, ngo_id)
+    photo = db.get(UserPhoto, ngo_id)
+    address = db.get(UserAddress, ngo_id)
+    posts = db.query(NgoPost).filter(NgoPost.user_id == ngo_id).order_by(NgoPost.id.desc()).all()
+    return {
+        "name": ngo.name,
+        "city": ngo.city,
+        "about": about.about if about else "",
+        "address": address.address if address else "",
+        "photo": f"/uploads/{photo.image}" if photo else None,
+        "accepted": db.query(Donation).filter(
+            Donation.ngo_id == ngo_id, Donation.status.in_(["accepted", "delivered"])
+        ).count(),
+        "posts": [{"id": p.id, "image": f"/uploads/{p.image}", "caption": p.caption} for p in posts],
+    }

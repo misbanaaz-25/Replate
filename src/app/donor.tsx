@@ -84,6 +84,9 @@ export default function Donor() {
       <Text style={{ color: colors.primary, fontWeight: '700' }} onPress={() => router.push('/mine')}>
        📋 Meri donations dekho →
       </Text>
+      <Text style={{ color: colors.primary, fontWeight: '700' }} onPress={() => router.push('/search')}>
+        🔍 NGO dhoondho →
+      </Text>
       {fields.map(([key, label]) => (
         <TextInput key={key} style={styles.input} placeholder={label} placeholderTextColor={colors.muted}
           value={form[key]} onChangeText={(v) => setForm((f) => ({ ...f, [key]: v }))} />

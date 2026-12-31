@@ -9,7 +9,7 @@ import { getToken, clearToken } from '../constants/session';
 import { colors, spacing, radius } from '../constants/theme';
 
 type Post = { id: number; image: string; caption: string };
-type Data = { name: string; role: string; city: string | null; about: string; posts: Post[]; photo: string | null; accepted: number; donated: number };
+type Data = { name: string; role: string; city: string | null; about: string; posts: Post[]; photo: string | null; accepted: number; donated: number; address: string };
 
 const call = async (path: string, method = 'GET', body?: FormData | string) => {
   const headers: Record<string, string> = { Authorization: `Bearer ${await getToken()}` };
@@ -30,6 +30,7 @@ export default function Profile() {
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState('');
   const [city, setCity] = useState('');
+  const [address, setAddress] = useState('');
   const [draft, setDraft] = useState('');
   const [open, setOpen] = useState<Post | null>(null);
 
@@ -48,12 +49,13 @@ export default function Profile() {
     setName(data.name);
     setCity(data.city ?? '');
     setAbout(data.about);
+    setAddress(data.address);
     setEditing(true);
   };
 
   const saveProfile = async () => {
     try {
-      await call('', 'PUT', JSON.stringify({ name, city, about }));
+      await call('', 'PUT', JSON.stringify({ name, city, about, address }));
       await load();
       setEditing(false);
     } catch (e) {
@@ -142,6 +144,7 @@ export default function Profile() {
                 <Text style={styles.action} onPress={changePhoto}>📷 Change photo</Text>
                 <TextInput style={styles.field} value={name} onChangeText={setName} maxLength={80} placeholder="Naam" placeholderTextColor={colors.muted} />
                 <TextInput style={styles.field} value={city} onChangeText={setCity} maxLength={80} placeholder="City" placeholderTextColor={colors.muted} />
+                <TextInput style={styles.field} value={address} onChangeText={setAddress} maxLength={255} placeholder="Address" placeholderTextColor={colors.muted} />
                 <TextInput style={styles.input} value={about} onChangeText={setAbout} multiline maxLength={1000}
                   placeholder="About us" placeholderTextColor={colors.muted} />
               </>
@@ -149,6 +152,7 @@ export default function Profile() {
               <>
                 <Text style={styles.name}>{data.name}</Text>
                 {!!data.city && <Text style={styles.muted}>{data.city}</Text>}
+                {!!data.address && <Text style={styles.muted}>📍 {data.address}</Text>}
                 {!!data.about && <Text style={styles.text}>{data.about}</Text>}
               </>
             )}

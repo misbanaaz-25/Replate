@@ -69,6 +69,7 @@ export default function Home() {
       <Text style={[styles.action, { textDecorationLine: 'underline' }]} onPress={() => router.push('/pay')}>
        💚 Delivery mein saath do
        </Text>
+       <Text style={styles.action} onPress={() => router.push('/ngos')}>🔍 Search NGO</Text>
 
       <View style={styles.row}>
         {roles.map((r, i) => (

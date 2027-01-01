@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { View, Text, Pressable, StyleSheet, Alert, ScrollView } from 'react-native';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { API_URL } from '../constants/api';
 import { getRole, getToken, saveRole, saveToken } from '../constants/session';
 
@@ -20,6 +20,34 @@ export default function Home() {
   useEffect(() => {
     getRole().then((r) => { if (r && r in info) setRole(r as Role); });
   }, []);
+
+  const [unread, setUnread] = useState({ messages: 0, alerts: 0 });
+
+  useFocusEffect(
+    useCallback(() => {
+      const load = async () => {
+        try {
+          const res = await fetch(`${API_URL}/chat/unread`, {
+            headers: { Authorization: `Bearer ${await getToken()}` },
+          });
+          if (res.ok) setUnread(await res.json());
+        } catch {}
+      };
+      load();
+      const timer = setInterval(load, 5000);
+      return () => clearInterval(timer);
+    }, []),
+  );
+
+  const openAlerts = async () => {
+    try {
+      await fetch(`${API_URL}/chat/alerts-seen`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${await getToken()}` },
+      });
+    } catch {}
+    router.push('/notifications');
+  };
 
   const changeRole = async (next: Role) => {
     if (next === role) return;
@@ -78,10 +106,12 @@ export default function Home() {
         <Pressable style={styles.item} onPress={() => router.push('/chat')}>
           <Text style={styles.itemIcon}>💬</Text>
           <Text style={styles.itemText}>Messages</Text>
+          {unread.messages > 0 && <Text style={styles.badge}>{unread.messages}</Text>}
         </Pressable>
-        <Pressable style={styles.item} onPress={() => router.push('/notifications')}>
+        <Pressable style={styles.item} onPress={openAlerts}>
           <Text style={styles.itemIcon}>🔔</Text>
           <Text style={styles.itemText}>Alerts</Text>
+          {unread.alerts > 0 && <Text style={styles.badge}>{unread.alerts}</Text>}
         </Pressable>
         <Pressable style={styles.item} onPress={() => router.push('/profile')}>
           <Text style={styles.itemIcon}>👤</Text>
@@ -110,6 +140,7 @@ const styles = StyleSheet.create({
   cardText: { fontSize: 16, fontWeight: '600', color: '#24332B' },
   bar: { flexDirection: 'row', backgroundColor: '#FFFFFF', paddingTop: 10, paddingBottom: 24, borderTopWidth: 1, borderColor: '#E6ECE7' },
   item: { flex: 1, alignItems: 'center', gap: 2 },
+  badge: { position: 'absolute', top: -6, right: 16, minWidth: 18, textAlign: 'center', paddingHorizontal: 4, borderRadius: 9, overflow: 'hidden', backgroundColor: '#D93025', color: '#FFFFFF', fontSize: 11, fontWeight: '800' },
   itemIcon: { fontSize: 22 },
   itemText: { fontSize: 12, fontWeight: '600', color: '#7A877F' },
 });

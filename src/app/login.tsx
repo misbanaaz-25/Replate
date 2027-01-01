@@ -71,23 +71,25 @@ export default function Login() {
   );
 }
 
+const green = '#1F6F50';
+
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  content: { flexGrow: 1, justifyContent: 'center', padding: spacing.lg, gap: spacing.lg },
-  header: { alignItems: 'center', gap: spacing.sm },
-  logo: { width: 80, height: 80, borderRadius: 40, backgroundColor: colors.primaryLight, alignItems: 'center', justifyContent: 'center' },
+  screen: { flex: 1, backgroundColor: '#F6F8F5' },
+  content: { flexGrow: 1 },
+  header: { alignItems: 'center', gap: 6, backgroundColor: green, paddingTop: 72, paddingBottom: 64, borderBottomLeftRadius: 32, borderBottomRightRadius: 32 },
+  logo: { width: 80, height: 80, borderRadius: 40, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
   logoText: { fontSize: 36 },
-  brand: { fontSize: 32, fontWeight: '800', color: colors.primary },
-  tagline: { fontSize: 15, color: colors.muted },
-  card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm, elevation: 3, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },
-  title: { fontSize: 22, fontWeight: '700', color: colors.text, marginBottom: spacing.sm },
-  label: { fontSize: 13, fontWeight: '600', color: colors.text },
-  input: { borderWidth: 1, borderColor: '#DDE5DA', borderRadius: radius.md, paddingHorizontal: spacing.md, height: 50, color: colors.text },
+  brand: { fontSize: 32, fontWeight: '900', color: '#FFFFFF' },
+  tagline: { fontSize: 15, color: '#DCEBE3' },
+  card: { marginHorizontal: 20, marginTop: -32, marginBottom: 24, backgroundColor: '#FFFFFF', borderRadius: 20, padding: 20, gap: 10, elevation: 3 },
+  title: { fontSize: 22, fontWeight: '800', color: '#24332B' },
+  label: { fontSize: 13, fontWeight: '600', color: '#66756C' },
+  input: { borderWidth: 1, borderColor: '#E0E7E2', borderRadius: 10, paddingHorizontal: 12, height: 50, color: '#24332B' },
   row: { flexDirection: 'row', alignItems: 'center' },
-  password: { flex: 1, color: colors.text },
-  link: { color: colors.primary, fontWeight: '600' },
+  password: { flex: 1, color: '#24332B' },
+  link: { color: green, fontWeight: '700', textAlign: 'center' },
   error: { color: '#C62828', fontSize: 13 },
-  button: { backgroundColor: colors.primary, borderRadius: radius.md, height: 52, alignItems: 'center', justifyContent: 'center', marginTop: spacing.sm },
+  button: { backgroundColor: green, borderRadius: 14, height: 52, alignItems: 'center', justifyContent: 'center', marginTop: 8 },
   pressed: { opacity: 0.85 },
-  buttonText: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
+  buttonText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
 });
